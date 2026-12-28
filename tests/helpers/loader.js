@@ -17,10 +17,8 @@ let cachedContext = null;
 function loadAJAXRequest(options = {}) {
     const { mocks = {} } = options;
 
-    const sourceCode = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'AJAXRequest.js'),
-        'utf8'
-    );
+    const filename = path.join(__dirname, '..', '..', 'AJAXRequest.js');
+    const sourceCode = fs.readFileSync(filename, 'utf8');
 
     // The source now contains `export default AJAXRequest` for module builds.
     // vm.runInContext() uses CJS-style execution and cannot parse ES module
@@ -38,7 +36,7 @@ function loadAJAXRequest(options = {}) {
         ...mocks
     });
 
-    vm.runInContext(vmCode, context);
+    vm.runInContext(vmCode, context, { filename });
     cachedContext = context;
 
     return context.AJAXRequest;
