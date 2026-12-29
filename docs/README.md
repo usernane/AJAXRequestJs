@@ -7,6 +7,7 @@
   * <a href="#ajaxrequestdisablecallexceptpool_nameid-1">`AJAXRequest.disableCallExcept(pool_name[,id=-1])`</a>
   * <a href="#ajaxrequestgetbase">`AJAXRequest.getBase`</a>
   * <a href="#ajaxrequestgetcallbackpool_nameid">`AJAXRequest.getCallBack(pool_name,id)`</a>
+  * <a href="#ajaxrequestgetcallbacksidspoolnamenull">`AJAXRequest.getCallbacksIDs([poolName=null])`</a>
   * <a href="#ajaxrequestgetcsrftoken">`AJAXRequest.getCsrfToken()`</a>
   * <a href="#ajaxrequestgetparams">`AJAXRequest.getParams()`</a>
   * <a href="#ajaxrequestgetreqmethod">`AJAXRequest.getReqMethod()`</a>
@@ -56,9 +57,8 @@ following properties:
 # Constants
 | Name | Description |
 |------|-------------|
-|`AJAXRequest.CALLBACK_POOLS`| An array that contains the names of pools that will store callbacks. |
+|`AJAXRequest.CALLBACK_POOLS`| The available callback pools are `servererror`, `clienterror`, `success`, `connectionlost`, `afterajax`, `beforeajax`, `error`, `retry`, `retryend`, `timeout` and `abort`. |
 |`AJAXRequest.META`| An object that holds meta information about the library. It includes the following values: <ul><li>`VERSION`: Library version number.</li><li>`REALSE_DATE` The date at which the library was released.</li><li>`CONTRIBUTORS`: An array that contains the names of people who have cotrubuted to the development of the library.</li></ul>|
-|`AJAXRequest.CALLBACK_POOLS`| An array that contains the names of pools that will store callbacks. The array have the following values: `servererror`,`clienterror`,`success`,`connectionlost`,`afterajax`,`beforeajax`, `onerror`|
 # Methods
 
 
@@ -102,6 +102,34 @@ Returns an object that contains the information of the callback. The returned ob
 }
 ```
 The key `id` is the ID of the callback. The key `call` is a boolean. It is set to true if the callback will be executed. The key `func` is the actuall callback. If no callback is found which has the given ID or pool name is invalid, the method will show a warning in the console and returns `undefined`.
+
+## `AJAXRequest.getCallbacksIDs([poolName=null])`
+
+Use this instance method to list registered callback IDs without running the callbacks. The list includes disabled callbacks and follows registration order.
+
+### Parameters
+#### `poolName` (optional)
+Use a case-sensitive name from `AJAXRequest.CALLBACK_POOLS`, such as `'success'`. Omit the argument or pass `null` to inspect all pools.
+
+### Returns
+* For a known pool, an array of IDs, or `[]` if the pool is empty.
+* For all pools, an object with one array per pool. The same ID can appear in different pools.
+* For an unknown pool name, an empty object (`{}`).
+
+The arrays are snapshots. Editing one does not add or remove callbacks.
+
+### Example
+```javascript
+const request = new AJAXRequest();
+// The built-in success callback already has ID '0'.
+request.setOnSuccess({ id: 'refresh', call: false, callback: function () {} });
+
+console.log(request.getCallbacksIDs('success')); // ['0', 'refresh']
+console.log(request.getCallbacksIDs('retry'));   // []
+
+const byPool = request.getCallbacksIDs();
+console.log(byPool.success); // ['0', 'refresh']
+```
 
 ## `AJAXRequest.getCsrfToken()`
 Try to extract CSRF token and return its value. In order for method to work, the token must be stored somewhere. There are 3 ways at which the token can be kept in the client side:
