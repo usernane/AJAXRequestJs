@@ -65,6 +65,27 @@ describe('AJAXRequest.isValidURL', () => {
         test('https localhost (#76)', () => {
             expect(AJAXRequest.isValidURL('https://localhost:3000')).toBe(true);
         });
+
+        // #77 — IPv6 literals must be bracketed and accepted
+        test('IPv6 loopback (#77)', () => {
+            expect(AJAXRequest.isValidURL('http://[::1]')).toBe(true);
+        });
+
+        test('IPv6 loopback with port and path (#77)', () => {
+            expect(AJAXRequest.isValidURL('http://[::1]:8080/api')).toBe(true);
+        });
+
+        test('IPv6 URL with path (#77)', () => {
+            expect(AJAXRequest.isValidURL('http://[::1]/path')).toBe(true);
+        });
+
+        test('IPv6 global address (#77)', () => {
+            expect(AJAXRequest.isValidURL('https://[2001:db8::1]/api/users')).toBe(true);
+        });
+
+        test('IPv6 with query string (#77)', () => {
+            expect(AJAXRequest.isValidURL('https://[fe80::1]:8443/search?q=test')).toBe(true);
+        });
     });
 
     describe('invalid URLs — should return false', () => {
@@ -78,6 +99,18 @@ describe('AJAXRequest.isValidURL', () => {
 
         test('string with spaces', () => {
             expect(AJAXRequest.isValidURL('http://example .com')).toBe(false);
+        });
+
+        test('unbracketed IPv6 literal', () => {
+            expect(AJAXRequest.isValidURL('http://::1')).toBe(false);
+        });
+
+        test('empty IPv6 brackets', () => {
+            expect(AJAXRequest.isValidURL('http://[]')).toBe(false);
+        });
+
+        test('non-hex characters inside IPv6 brackets', () => {
+            expect(AJAXRequest.isValidURL('http://[zz::1]')).toBe(false);
         });
     });
 });
