@@ -399,8 +399,13 @@ function AJAXRequest(config = {
                     i.retry.currentWait = currentWait;
                     this.retry.id = setInterval(function () {
 
+                        // A callback can abort or re-send, cancelling this tick's interval.
+                        var intervalId = i.retry.id;
                         i.retry.passed++;
                         i.retry.func(i.retry.currentWait - i.retry.passed, i.retry.pass_number);
+                        if (i.retry.id !== intervalId) {
+                            return;
+                        }
                         // Fire onRetry pool callbacks each tick
                         var remainingSec = i.retry.currentWait - i.retry.passed;
                         var attemptNumber = i.retry.pass_number + 1;
@@ -416,6 +421,9 @@ function AJAXRequest(config = {
                                 }
                             } catch (e) {
                                 callOnErr(i.AJAXRequest, null, {}, e);
+                            }
+                            if (i.retry.id !== intervalId) {
+                                return;
                             }
                         }
                         if (i.retry.passed === i.retry.currentWait) {

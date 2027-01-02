@@ -339,6 +339,45 @@ describe('AJAXRequest retry mechanism', () => {
         });
     });
 
+    describe('cancellation inside the last retry tick', () => {
+        test.each(['abort', 'send'])('%s() stops the old tick before onRetry', action => {
+            const ajax = new AJAXRequest({ method: 'GET', url: 'https://example.com/api' });
+            const onRetry = jest.fn();
+            ajax.setOnRetry(onRetry);
+            const cancel = jest.fn(() => {
+                if (action === 'abort') ajax.abort();
+                else ajax.send().catch(() => {});
+            });
+            ajax.setRetry(1, 1, cancel);
+            ajax.send().catch(() => {});
+            const xhr = xhrInstances[xhrInstances.length - 1];
+            xhr.status = 0;
+            xhr.onreadystatechange();
+            jest.advanceTimersByTime(1000);
+
+            expect(cancel).toHaveBeenCalledTimes(1);
+            expect(onRetry).not.toHaveBeenCalled();
+            expect(xhrInstances.flatMap(x => x.send.mock.calls)).toHaveLength(action === 'abort' ? 1 : 2);
+        });
+
+        test('abort in onRetry skips the remaining retry callbacks', () => {
+            const ajax = new AJAXRequest({ method: 'GET', url: 'https://example.com/api' });
+            const next = jest.fn();
+            ajax.setRetry(1, 1, jest.fn());
+            const cancel = jest.fn(() => ajax.abort());
+            ajax.setOnRetry(cancel);
+            ajax.setOnRetry(next);
+            ajax.send().catch(() => {});
+            const xhr = xhrInstances[xhrInstances.length - 1];
+            xhr.status = 0;
+            xhr.onreadystatechange();
+            jest.advanceTimersByTime(1000);
+
+            expect(cancel).toHaveBeenCalledTimes(1);
+            expect(next).not.toHaveBeenCalled();
+        });
+    });
+
     describe('re-send during active retry interval (regression: #72)', () => {
         test('calling send() mid-countdown clears the old interval and does not fire a duplicate request', () => {
             const retryCallback = jest.fn();
